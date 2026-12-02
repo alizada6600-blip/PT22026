@@ -455,7 +455,8 @@ def highlight_html(review, by_index):
     chunks = re.findall(r"\w+|\W+", review)
     values = []
     for chunk in chunks:
-        index = vocabulary.get(chunk.lower()) if re.match(r"\w", chunk) else None
+        index = vocabulary.get(chunk.lower()) if re.match(
+            r"\w", chunk) else None
         values.append(by_index.get(index) if index is not None else None)
 
     strongest = max((abs(v) for v in values if v is not None), default=0.0)
@@ -571,7 +572,8 @@ def explain(review):
     row = vectorizer.transform([review]).tocsr()
     contributions = row.data * signed_coef[row.indices]
     by_index = dict(zip(row.indices.tolist(), contributions.tolist()))
-    ranked = sorted(by_index.items(), key=lambda kv: abs(kv[1]), reverse=True)[:8]
+    ranked = sorted(by_index.items(), key=lambda kv: abs(
+        kv[1]), reverse=True)[:8]
     top = [(str(feature_names[i]), v) for i, v in ranked]
     return by_index, top
 
@@ -693,7 +695,8 @@ def analyze_review(review, history):
 def read_batch_input(text, file):
     reviews = []
     if text:
-        reviews.extend(line.strip() for line in text.splitlines() if line.strip())
+        reviews.extend(line.strip()
+                       for line in text.splitlines() if line.strip())
 
     if file is not None:
         path = Path(getattr(file, "name", file))
@@ -701,13 +704,16 @@ def read_batch_input(text, file):
             frame = pd.read_csv(path)
             lowered = {str(c).lower(): c for c in frame.columns}
             column = next(
-                (lowered[n] for n in ("review", "text", "comment", "content") if n in lowered),
+                (lowered[n] for n in ("review", "text",
+                 "comment", "content") if n in lowered),
                 frame.columns[0],
             )
-            reviews.extend(str(v).strip() for v in frame[column].dropna() if str(v).strip())
+            reviews.extend(str(v).strip()
+                           for v in frame[column].dropna() if str(v).strip())
         else:
             content = path.read_text(encoding="utf-8", errors="ignore")
-            reviews.extend(line.strip() for line in content.splitlines() if line.strip())
+            reviews.extend(line.strip()
+                           for line in content.splitlines() if line.strip())
     return reviews
 
 
@@ -750,7 +756,8 @@ def analyze_batch(text, file):
         p_values.append(p_pos)
         records.append((i + 1, review, verdict, p_pos, p_neg))
 
-    frame = pd.DataFrame(records, columns=["#", "Review", "key", "P(positive)", "P(negative)"])
+    frame = pd.DataFrame(
+        records, columns=["#", "Review", "key", "P(positive)", "P(negative)"])
     total = len(frame)
     counts = frame["key"].value_counts()
     segments = [
@@ -759,7 +766,8 @@ def analyze_batch(text, file):
         ("uncertain", "Uncertain", int(counts.get("uncertain", 0))),
         ("unreadable", "No known words", int(counts.get("unreadable", 0))),
     ]
-    icons = {"positive": "👍", "negative": "👎", "uncertain": "⚖️", "unreadable": "🔤"}
+    icons = {"positive": "👍", "negative": "👎",
+             "uncertain": "⚖️", "unreadable": "🔤"}
 
     stats = "".join(
         f'<div class="rl-stat {key}"><b>{icons[key]} {n}</b><span>{label} ({n / total:.0%})</span></div>'
@@ -779,10 +787,13 @@ def analyze_batch(text, file):
 
     words_block = ""
     if signed_coef is not None and known.any():
-        scores = np.asarray(matrix[known].multiply(signed_coef).sum(axis=0)).ravel()
+        scores = np.asarray(matrix[known].multiply(
+            signed_coef).sum(axis=0)).ravel()
         order = np.argsort(scores)
-        top_pos = [(str(feature_names[i]), float(scores[i])) for i in order[::-1][:6] if scores[i] > 0]
-        top_neg = [(str(feature_names[i]), float(scores[i])) for i in order[:6] if scores[i] < 0]
+        top_pos = [(str(feature_names[i]), float(scores[i]))
+                   for i in order[::-1][:6] if scores[i] > 0]
+        top_neg = [(str(feature_names[i]), float(scores[i]))
+                   for i in order[:6] if scores[i] < 0]
         words_block = f"""
 <div class="rl-box">
     <h3>🔑 Words that mattered most in this batch</h3>
@@ -900,7 +911,8 @@ def build_demo():
     )  # fonts are set in CSS (Public Sans / Newsreader with fallbacks)
 
     styling = {"theme": theme, "css": CSS}
-    styling_at_launch = "theme" in inspect.signature(gr.Blocks.launch).parameters
+    styling_at_launch = "theme" in inspect.signature(
+        gr.Blocks.launch).parameters
     block_options = {} if styling_at_launch else styling
 
     with gr.Blocks(title="ReviewLens | Product Review Analyzer", **block_options) as demo:
@@ -968,7 +980,8 @@ def build_demo():
                             label="📎 Or upload a file (.csv or .txt)",
                             file_types=[".csv", ".txt"],
                         )
-                        sample_button = gr.Button("🧪 Load sample reviews", size="sm")
+                        sample_button = gr.Button(
+                            "🧪 Load sample reviews", size="sm")
                         with gr.Row():
                             batch_button = gr.Button(
                                 "📊 Analyze batch",
@@ -979,11 +992,12 @@ def build_demo():
                             batch_clear = gr.Button("🧹 Clear", scale=1)
 
                     with gr.Column(scale=6, elem_classes=["rl-panel"]):
-                        gr.Markdown("### 📋 Batch summary")
+                        gr.Markdown("### 📋 Batch")
                         batch_summary = gr.HTML(EMPTY_BATCH)
                         batch_table = gr.Dataframe(
                             label="🧾 Results",
-                            headers=["#", "Review", "Verdict", "P(positive)", "P(negative)"],
+                            headers=["#", "Review", "Verdict",
+                                     "P(positive)", "P(negative)"],
                             interactive=False,
                             wrap=True,
                             visible=False,
@@ -1015,7 +1029,8 @@ def build_demo():
         review.submit(**single_io)
 
         clear.click(clear_review, inputs=[], outputs=[review, result, counter])
-        clear_hist.click(clear_history, inputs=[], outputs=[history_state, history_box])
+        clear_hist.click(clear_history, inputs=[], outputs=[
+                         history_state, history_box])
 
         # Remove stale results whenever the review changes.
         review.change(
@@ -1034,7 +1049,8 @@ def build_demo():
         batch_clear.click(
             clear_batch,
             inputs=[],
-            outputs=[batch_text, batch_file, batch_summary, batch_table, batch_download],
+            outputs=[batch_text, batch_file, batch_summary,
+                     batch_table, batch_download],
         )
 
     launch_options = styling if styling_at_launch else {}
